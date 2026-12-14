@@ -91,6 +91,9 @@ body{padding-bottom:140px}
 .grid .wd:first-child,.day.sun .dn{color:var(--ng)} .grid .wd:last-child,.day.sat .dn{color:var(--brand)}
 .day{min-height:62px; border-radius:9px; padding:3px 3px 2px; cursor:pointer; border:1px solid transparent; overflow:hidden; background:none; text-align:left; display:flex; flex-direction:column; gap:1px}
 .day.out{opacity:.4}
+.day.hol .dn{color:var(--ng)}
+.hn{font-size:9.5px; line-height:1.25; color:var(--ng); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.holrow{font-size:12.5px; color:var(--ng); font-weight:700; padding:4px 2px}
 .day.today .dn{background:var(--brand); color:#fff !important; border-radius:999px; padding:0 6px}
 .day.sel{border-color:var(--brand); background:var(--soft)}
 .dn{font-size:12.5px; font-weight:700; align-self:flex-start}
@@ -159,7 +162,7 @@ body.mini .quick input{padding:7px 10px}
     <button class="ib" id="bigBtn" title="큰 화면으로">⤢</button>
   </div>
   <header class="full">
-    <h1>일정</h1><span class="ver" id="verTag">v1</span><span class="sp"></span>
+    <h1>일정</h1><span class="ver" id="verTag">v2</span><span class="sp"></span>
     <button class="upd" id="updBtn" hidden>⬆ 업데이트</button><button class="sync" id="syncBtn"></button>
     <button class="ib" id="miniBtn" title="위젯 모드">위젯</button>
     <button class="ib" id="setBtn" aria-label="설정">⚙</button>
@@ -203,6 +206,15 @@ const today=()=>ymd(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const catColor=c=>'var('+(CATS[c]||CATS[0]).v+')';
 const fmtDay=s=>{ const d=pd(s); return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[d.getDay()]+')'; };
+/* 공휴일: 서버(api/holidays, 구글 '대한민국의 휴일'에서 공휴일만)에서 받아 기기에 저장(sched-holi-v1), 3일마다 새로 받음 */
+const HKEY='sched-holi-v1';
+let HOL={}; try{ HOL=(JSON.parse(localStorage.getItem(HKEY))||{}).d||{}; }catch(e){}
+const holName=s=>HOL[s]||'';
+const fmtDayH=s=>fmtDay(s)+(HOL[s]?' · '+HOL[s]:'');   // 날짜 + 공휴일 이름
+function loadHol(){ let at=0; try{ at=(JSON.parse(localStorage.getItem(HKEY))||{}).at||0; }catch(e){}
+  if(Object.keys(HOL).length && Date.now()-at<3*864e5) return;
+  fetch('../api/holidays',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.d) return; HOL=j.d;
+    try{ localStorage.setItem(HKEY, JSON.stringify({d:j.d, at:Date.now()})); }catch(e){} render(); }).catch(()=>{}); }
 
 let doc={ev:{},tk:{},mm:{}};
 let dev={view:'today', mini:false, kind:'tk', sync:null, notify:false, tf:'open'};
@@ -277,9 +289,9 @@ function renderToday(){
   const over=openTasks().filter(t=>t.due&&t.due<td);
   const tdTasks=openTasks().filter(t=>t.due===td);
   const other=openTasks().filter(t=>!(t.due&&t.due<=td)).slice(0,8);
-  let up=''; for(let i=1;i<=7;i++){ const s=addDays(td,i); evOn(s).forEach(e=>up+=evRow(e,s,{date:1})); }
+  let up=''; for(let i=1;i<=7;i++){ const s=addDays(td,i); if(HOL[s]) up+='<div class="holrow">🎌 '+fmtDay(s)+' · '+esc(HOL[s])+'</div>'; evOn(s).forEach(e=>up+=evRow(e,s,{date:1})); }
   $('main').innerHTML=
-    '<div class="card"><div class="label">'+fmtDay(td)+' · 일정 <span class="n">'+evs.length+'</span></div>'+
+    '<div class="card"><div class="label">'+esc(fmtDayH(td))+' · 일정 <span class="n">'+evs.length+'</span></div>'+
       (evs.length?evs.map(e=>evRow(e,td)).join(''):'<div class="empty">오늘 일정이 없어요</div>')+'</div>'+
     (over.length?'<div class="card"><div class="label" style="color:var(--ng)">기한 지난 할 일 <span class="n">'+over.length+'</span></div>'+over.map(tkRow).join('')+'</div>':'')+
     '<div class="card"><div class="label">오늘 할 일 <span class="n">'+tdTasks.length+'</span></div>'+
@@ -348,14 +360,14 @@ function renderCal(){
     const evs=evOn(s), tks=tkDue(s).filter(t=>!t.done);
     const items=evs.map(e=>'<span class="ev" style="background:'+catColor(e.c)+'">'+(e.s?'<span class="et">'+e.s+' </span>':'')+esc(e.t)+'</span>')
       .concat(tks.map(t=>'<span class="ev tk">☐ '+esc(t.t)+'</span>'));
-    cells+='<button class="day'+(d.getMonth()!==m-1?' out':'')+(s===td?' today':'')+(s===selDay?' sel':'')+(d.getDay()===0?' sun':d.getDay()===6?' sat':'')+'" data-day="'+s+'">'+
-      '<span class="dn">'+d.getDate()+'</span>'+items.slice(0,3).join('')+(items.length>3?'<span class="more">+'+(items.length-3)+'</span>':'')+'</button>';
+    cells+='<button class="day'+(d.getMonth()!==m-1?' out':'')+(s===td?' today':'')+(s===selDay?' sel':'')+(d.getDay()===0?' sun':d.getDay()===6?' sat':'')+(HOL[s]?' hol':'')+'" data-day="'+s+'">'+
+      '<span class="dn">'+d.getDate()+'</span>'+(HOL[s]?'<span class="hn">'+esc(HOL[s])+'</span>':'')+items.slice(0,3).join('')+(items.length>3?'<span class="more">+'+(items.length-3)+'</span>':'')+'</button>';
   }
   const evs=evOn(selDay), tks=tkDue(selDay);
   $('main').innerHTML='<div class="card"><div class="cal-h"><button class="ib" data-mon="-1" aria-label="이전 달">‹</button><b>'+y+'년 '+m+'월</b>'+
     '<button class="ib" data-mon="0">오늘</button><button class="ib" data-mon="1" aria-label="다음 달">›</button></div>'+
     '<div class="grid">'+[...WD].map(w=>'<span class="wd">'+w+'</span>').join('')+cells+'</div></div>'+
-    '<div class="card"><div class="label">'+fmtDay(selDay)+'<span class="sp" style="flex:1"></span><button class="ib" data-addev="'+selDay+'">+ 일정</button></div>'+
+    '<div class="card"><div class="label">'+esc(fmtDayH(selDay))+'<span class="sp" style="flex:1"></span><button class="ib" data-addev="'+selDay+'">+ 일정</button></div>'+
       (evs.length||tks.length?evs.map(e=>evRow(e,selDay)).join('')+tks.map(tkRow).join(''):'<div class="empty">일정이 없어요</div>')+'</div>';
 }
 function renderTodo(){
@@ -657,7 +669,7 @@ async function peek(){
     if(j.ver!==dev.sync.ver) syncNow(); else if(syncState!=='ok'){ syncState='ok'; renderSync(); } }catch(e){}
 }
 setInterval(peek,30000);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ peek(); render(); checkAppUpdate(); } });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ peek(); render(); checkAppUpdate(); loadHol(); } });
 addEventListener('online',()=>syncNow());
 
 /* ---------- 시계·알림 (1분마다) ---------- */
@@ -665,7 +677,7 @@ let lastDay=today();
 function tick(){
   const d=new Date();
   if($('clock')) $('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
-  if($('mdt')) $('mdt').textContent=fmtDay(today());
+  if($('mdt')) $('mdt').textContent=fmtDayH(today());
 }
 const notified=new Set();
 function checkNotify(){
@@ -681,7 +693,7 @@ function checkNotify(){
 }
 setInterval(()=>{ tick(); checkNotify(); if(today()!==lastDay){ lastDay=today(); render(); } else if(dev.view==='today'||dev.mini) render(); },60000);
 
-render();
+render(); loadHol();
 if(dev.sync) syncNow();
 checkAppUpdate();
 checkNotify();
