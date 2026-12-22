@@ -79,6 +79,9 @@ header .sp{flex:1}
   html body{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px)) !important}
 }
 html.in-app body .hub-home,html.in-app body .hub-reload{bottom:calc(72px + env(safe-area-inset-bottom,0px))}   /* 마이툴 앱 안(hub.js) — 위와 같게 */
+/* 폰: ⟳ 는 오른쪽 ＋ 버튼 바로 왼쪽, ＋ 와 가운데 높이 맞춤 (2026-12-22 희수 "새로고침 버튼은 우측으로") */
+html body .hub-reload.hub-reload{left:auto; right:max(86px, calc(50% - 274px)); bottom:calc(77px + env(safe-area-inset-bottom,0px))}
+html.desk body .hub-reload.hub-reload{right:86px}
 html.in-app body{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px)) !important}
 body{padding-bottom:140px}
 .go{border:0; background:var(--brand); color:#fff; border-radius:11px; padding:0 14px; font-weight:800; cursor:pointer; flex:none}
@@ -198,7 +201,7 @@ body.mini .quick input{padding:7px 10px}
     <button class="ib" id="bigBtn" title="큰 화면으로">⤢</button>
   </div>
   <header class="full">
-    <h1>일정</h1><span class="ver" id="verTag">v8</span><span class="sp"></span>
+    <h1>일정</h1><span class="ver" id="verTag">v9</span><span class="sp"></span>
     <button class="upd" id="updBtn" hidden>⬆ 업데이트</button><button class="sync" id="syncBtn"></button>
     <button class="ib" id="miniBtn" title="위젯 모드">위젯</button>
     <button class="ib" id="setBtn" aria-label="설정">⚙</button>
