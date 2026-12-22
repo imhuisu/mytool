@@ -158,14 +158,20 @@ object Sched {
         return Row.Tk(it.optString("t"), it.optBoolean("star"), label, kind)
     }
 
+    /** ERP 세션이 묻는 것 중 아직 답 안 한 개수 (웹 erpOpen 과 같은 규칙: closed·del 아님, ans 없음, 답 종류는 note 없음) */
+    fun erpOpenCount(doc: JSONObject?) = items(doc, "erp").count {
+        !(it.opt("closed") == 1 || it.opt("closed") == true) && it.optString("ans").isEmpty() && !(it.optString("kind") == "답" && it.optString("note").isNotEmpty())
+    }
+    private fun erpHead(doc: JSONObject?): List<Row> { val n = erpOpenCount(doc); return if (n > 0) listOf(Row.Head("ERP 물음 ${n}건 · 앱에서 답하기")) else emptyList() }
+
     /** 할 일 위젯: 오늘까지(기한 지남 포함) / 그 밖 으로 나눠 최대 40개 */
     fun taskRows(doc: JSONObject?): List<Row> {
         val today = LocalDate.now(); val t = today.format(F)
         val tasks = openTasks(doc, today)
-        if (tasks.isEmpty()) return listOf(Row.Empty("남은 할 일이 없어요"))
+        if (tasks.isEmpty()) return erpHead(doc) + listOf(Row.Empty("남은 할 일이 없어요"))
         val now = tasks.filter { val d = it.optString("due"); d.isNotEmpty() && d <= t }
         val rest = tasks.filter { it !in now }
-        val out = mutableListOf<Row>()
+        val out = mutableListOf<Row>(); out += erpHead(doc)
         if (now.isNotEmpty()) { out += Row.Head("오늘까지 ${now.size}"); now.forEach { out += tkRow(it, today) } }
         if (rest.isNotEmpty()) { out += Row.Head(if (now.isEmpty()) "할 일 ${rest.size}" else "그 밖 ${rest.size}"); rest.forEach { out += tkRow(it, today) } }
         return if (out.size > 42) out.take(42) + Row.Empty("외 ${out.size - 42}개") else out
@@ -180,6 +186,7 @@ object Sched {
             return Row.Ev(if (s.isEmpty()) "종일" else s, e.optString("t"), e.optInt("c", 0), state)
         }
         val evs = eventsOn(doc, today)
+        out += erpHead(doc)
         out += Row.Head("오늘 일정 ${evs.size}")
         if (evs.isEmpty()) out += Row.Empty("오늘 일정이 없어요") else evs.forEach { out += ev(it, true) }
         val tmr = eventsOn(doc, today.plusDays(1))

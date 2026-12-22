@@ -124,6 +124,25 @@ body{padding-bottom:140px}
 .btn.pri{background:var(--brand); color:#fff}
 .btn.gh{background:var(--soft); color:var(--brand)}
 .btn.del{background:none; color:var(--ng); flex:none}
+/* ERP 탭 */
+.tabn{display:inline-block; min-width:18px; padding:0 5px; border-radius:999px; background:var(--ng); color:#fff; font-size:11px; line-height:18px; vertical-align:1px}
+.erow{align-items:center}
+.erow.ans .tt{color:var(--muted); font-weight:500}
+.etags{display:flex; gap:4px; flex:none; align-items:center}
+.etag{font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; white-space:nowrap; border:1px solid var(--line); color:var(--muted); background:var(--bg)}
+.etag.r{color:var(--brand); border-color:var(--brand); background:none}
+.etag.a{color:#fff; background:var(--brand); border-color:var(--brand)} .etag.a.no{background:var(--muted); border-color:var(--muted)}
+.sheet h2 .etag{vertical-align:2px; margin-left:4px}
+.ememo{white-space:pre-wrap; word-break:break-word; line-height:1.55; font-size:14.5px; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:11px 13px; margin-bottom:12px; max-height:46vh; overflow:auto}
+.ebtns{display:flex; gap:10px; margin:4px 0 12px}
+.btn.ebig{flex:1; padding:16px 10px; font-size:17px; background:var(--soft); color:var(--brand); border:2px solid transparent}
+.btn.ebig small{font-size:11px; font-weight:800; background:var(--brand); color:#fff; border-radius:999px; padding:1px 7px; margin-left:4px; vertical-align:2px}
+.btn.ebig.on{background:var(--brand); color:#fff} .btn.ebig.on small{background:#fff; color:var(--brand)}
+.btn.ebig.on.no{background:var(--muted)}
+.f textarea.enote{min-height:120px}
+.erpline{display:flex; align-items:center; justify-content:space-between; cursor:pointer; border-color:var(--ng)}
+.erpline b{color:var(--ng)} .erpline span{font-size:12.5px; color:var(--muted); font-weight:700}
+html.desk .ememo{font-size:15.5px; max-height:52vh}
 .f input[type=checkbox]{width:auto; flex:none; padding:0}   /* 체크박스가 칸 폭만큼 늘어나 ★ 중요 줄이 어긋나던 것 */
 .chkline{white-space:nowrap}
 body:has(.sheet-bg){overflow:hidden}   /* 팝업 열린 동안 뒤 화면 스크롤 막기 */
@@ -179,13 +198,13 @@ body.mini .quick input{padding:7px 10px}
     <button class="ib" id="bigBtn" title="큰 화면으로">⤢</button>
   </div>
   <header class="full">
-    <h1>일정</h1><span class="ver" id="verTag">v7</span><span class="sp"></span>
+    <h1>일정</h1><span class="ver" id="verTag">v8</span><span class="sp"></span>
     <button class="upd" id="updBtn" hidden>⬆ 업데이트</button><button class="sync" id="syncBtn"></button>
     <button class="ib" id="miniBtn" title="위젯 모드">위젯</button>
     <button class="ib" id="setBtn" aria-label="설정">⚙</button>
   </header>
   <div class="tabs full" id="tabs">
-    <button data-v="today">오늘</button><button data-v="cal">달력</button><button data-v="todo">할 일</button><button data-v="memo">메모</button>
+    <button data-v="today">오늘</button><button data-v="cal">달력</button><button data-v="todo">할 일</button><button data-v="memo">메모</button><button data-v="erp" id="erpTab">ERP</button>
   </div>
   <main id="main"></main>
 </div>
@@ -233,9 +252,9 @@ function loadHol(){ let at=0; try{ at=(JSON.parse(localStorage.getItem(HKEY))||{
   fetch('../api/holidays',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.d) return; HOL=j.d;
     try{ localStorage.setItem(HKEY, JSON.stringify({d:j.d, at:Date.now()})); }catch(e){} render(); }).catch(()=>{}); }
 
-let doc={ev:{},tk:{},mm:{}};
+let doc={ev:{},tk:{},mm:{},erp:{}};   // erp = ERP 세션(Claude)이 묻는 것·할 일 (Team work 'ERP→마이툴_ERP탭 만들기_261222.md')
 let dev={view:'today', mini:false, kind:'tk', sync:null, notify:false, tf:'open'};
-try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.ev&&s.tk){ doc=s; if(!doc.mm) doc.mm={}; } }catch(e){}
+try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.ev&&s.tk){ doc=s; if(!doc.mm) doc.mm={}; if(!doc.erp) doc.erp={}; } }catch(e){}
 try{ Object.assign(dev, JSON.parse(localStorage.getItem(DKEY))||{}); }catch(e){}
 const saveDev=()=>{ try{ localStorage.setItem(DKEY, JSON.stringify(dev)); }catch(e){} };
 function saveDoc(){ try{ localStorage.setItem(KEY, JSON.stringify(doc)); }catch(e){} scheduleSync(); }
@@ -247,7 +266,7 @@ let selDay=today(), calMonth=today().slice(0,7);
   if(q && /^\d{4}-\d{2}-\d{2}$/.test(q)){ selDay=q; calMonth=q.slice(0,7); dev.view='cal'; dev.mini=false; dev.kind='ev'; saveDev(); }
   /* ?view=todo|cal|today : 그 탭으로 열기 (할 일 위젯 등) */
   const v=new URLSearchParams(location.search).get('view');
-  if(['todo','cal','today'].includes(v)){ dev.view=v; dev.mini=false; if(v==='todo') dev.kind='tk'; saveDev(); } }
+  if(['todo','cal','today','erp'].includes(v)){ dev.view=v; dev.mini=false; if(v==='todo') dev.kind='tk'; saveDev(); } }
 const live=coll=>Object.values(doc[coll]).filter(x=>!x.del);
 
 /* ---------- 일정 계산 ---------- */
@@ -297,9 +316,11 @@ function render(){
   [...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===dev.view?'true':'false'));
   [...$('qkind').children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.k===dev.kind?'true':'false'));
   $('qin').placeholder = dev.kind==='mm' ? '메모 (사이트 주소·정보 등)' : dev.kind==='tk' ? '할 일 입력' : (dev.view==='cal'&&!dev.mini?fmtDay(selDay):'오늘')+' 일정 (예: 15:00 회의)';
+  $('fab').style.display=(!dev.mini&&dev.view==='erp')?'none':'';   // ERP 탭엔 새로 추가할 게 없음
+  { const n=erpOpen().length; $('erpTab').innerHTML='ERP'+(n?' <span class="tabn">'+n+'</span>':''); }
   renderSync();
   if(dev.mini) return renderMini();
-  if(dev.view==='cal') renderCal(); else if(dev.view==='todo') renderTodo(); else if(dev.view==='memo') renderMemo(); else renderToday();
+  if(dev.view==='cal') renderCal(); else if(dev.view==='todo') renderTodo(); else if(dev.view==='memo') renderMemo(); else if(dev.view==='erp') renderErp(); else renderToday();
 }
 function renderToday(){
   const td=today(), evs=evOn(td);
@@ -307,7 +328,7 @@ function renderToday(){
   const tdTasks=openTasks().filter(t=>t.due===td);
   const other=openTasks().filter(t=>!(t.due&&t.due<=td)).slice(0,8);
   let up=''; for(let i=1;i<=7;i++){ const s=addDays(td,i); if(HOL[s]) up+='<div class="holrow">🎌 '+fmtDay(s)+' · '+esc(HOL[s])+'</div>'; evOn(s).forEach(e=>up+=evRow(e,s,{date:1})); }
-  $('main').innerHTML=
+  $('main').innerHTML=erpLine()+
     '<div class="card"><div class="label">'+esc(fmtDayH(td))+' · 일정 <span class="n">'+evs.length+'</span></div>'+
       (evs.length?evs.map(e=>evRow(e,td)).join(''):'<div class="empty">오늘 일정이 없어요</div>')+'</div>'+
     (over.length?'<div class="card"><div class="label" style="color:var(--ng)">기한 지난 할 일 <span class="n">'+over.length+'</span></div>'+over.map(tkRow).join('')+'</div>':'')+
@@ -320,7 +341,7 @@ function renderMini(){
   const td=today(), evs=evOn(td), tasks=openTasks();
   const now=tasks.filter(t=>t.due&&t.due<=td), rest=tasks.filter(t=>!(t.due&&t.due<=td));
   const tmr=evOn(addDays(td,1));
-  $('main').innerHTML=
+  $('main').innerHTML=erpLine()+
     '<div class="card"><div class="label">오늘 일정 <span class="n">'+evs.length+'</span></div>'+
       (evs.length?evs.map(e=>evRow(e,td)).join(''):'<div class="empty">없음</div>')+
       (tmr.length?'<div class="label" style="margin-top:6px">내일</div>'+tmr.slice(0,3).map(e=>evRow(e,addDays(td,1))).join(''):'')+'</div>'+
@@ -330,6 +351,46 @@ function renderMini(){
     (memos().length?'<div class="card"><div class="label">메모 <span class="n">'+memos().length+'</span></div>'+memos().slice(0,6).map(mmRow).join('')+
       (memos().length>6?'<div class="empty">외 '+(memos().length-6)+'개 · 큰 화면 메모 탭</div>':'')+'</div>':'');
   tick();
+}
+/* ---------- ERP 탭: ERP 세션(Claude)이 묻는 결정·할 일. doc.erp, tk 와 같은 동기화 ----------
+ * 칸: id·n(번호)·t(제목)·kind('고르기'|'답'|'할일')·m(메모)·rec('do'|'skip'|'')·closed  ← ERP 세션이 씀
+ *     ans('do'|'skip'|'')·note(답 글)·da(답한 시각)·u  ← 앱이 씀(이 넷만). 지우기 없음(ERP 세션이 closed 로 정리) */
+const erpAll=()=>live('erp').filter(x=>!x.closed).sort((a,b)=>(a.n||0)-(b.n||0) || (a.u0||0)-(b.u0||0));
+const erpDone=x=>!!(x.ans || (x.kind==='답' && x.note));
+const erpOpen=()=>erpAll().filter(x=>!erpDone(x));
+const erpAnsTxt=x=>x.kind==='답'?'답 보냄':x.kind==='할일'?'했음':x.ans==='do'?'한다':x.ans==='skip'?'안 한다':'';
+function erpRow(x){
+  const done=erpDone(x);
+  return '<div class="row erow'+(done?' ans':'')+'" data-erp="'+esc(x.id)+'"><span class="bd"><div class="tt">'+(x.n?x.n+'. ':'')+esc(x.t)+'</div></span>'+
+    '<span class="etags">'+(done?'<span class="etag a'+(x.ans==='skip'?' no':'')+'">'+erpAnsTxt(x)+'</span>':
+      (x.rec==='do'?'<span class="etag r">추천 ✓</span>':x.rec==='skip'?'<span class="etag r">추천 ✕</span>':''))+
+    '<span class="etag k">'+esc(x.kind||'')+'</span></span></div>';
+}
+function renderErp(){
+  const all=erpAll(), open=all.filter(x=>!erpDone(x)), done=all.filter(erpDone);
+  $('main').innerHTML='<div class="card"><div class="label">ERP 물음 <span class="n">'+open.length+'</span></div>'+
+      (open.length?open.map(erpRow).join(''):'<div class="empty">'+(all.length?'다 답했어요':'ERP 쪽에서 온 물음이 없어요')+'</div>')+'</div>'+
+    (done.length?'<div class="card"><div class="label">답함 <span class="n">'+done.length+'개</span> · 누르면 고쳐 고를 수 있어요</div>'+done.map(erpRow).join('')+'</div>':'');
+}
+/* 오늘 화면·위젯 모드 맨 위 한 줄: 누르면 ERP 탭으로 */
+function erpLine(){ const n=erpOpen().length; return n?'<div class="card erpline" data-goerp="1"><b>ERP 물음 '+n+'건</b><span>답하러 가기 ›</span></div>':''; }
+function editErp(x){
+  if(!x) return;
+  const done=erpDone(x), rec=k=>x.rec===k?' <small>추천</small>':'';
+  let act='';
+  if(x.kind==='고르기') act='<div class="ebtns"><button class="btn ebig'+(x.ans==='do'?' on':'')+'" data-ans="do">한다'+rec('do')+'</button><button class="btn ebig'+(x.ans==='skip'?' on no':'')+'" data-ans="skip">안 한다'+rec('skip')+'</button></div>';
+  else if(x.kind==='할일') act='<div class="ebtns"><button class="btn ebig'+(x.ans==='do'?' on':'')+'" data-ans="do">했음</button></div>';
+  else act='<label class="f">답<textarea id="enote" class="enote" placeholder="답을 적어 주세요">'+esc(x.note||'')+'</textarea></label><div class="ebtns"><button class="btn ebig on" id="esend">보내기</button></div>';
+  sheet('<h2>'+(x.n?x.n+'. ':'')+esc(x.t)+' <span class="etag k">'+esc(x.kind||'')+'</span></h2>'+
+    (x.m?'<div class="ememo">'+linkify(x.m)+'</div>':'')+
+    (done?'<p class="note">지금 답: <b>'+erpAnsTxt(x)+'</b>'+(x.da?' · '+new Date(x.da).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'')+'</p>':'')+
+    act+
+    '<div class="btns">'+(done?'<button class="btn gh" id="eundo">답 취소</button>':'')+'<button class="btn gh" id="fx">닫기</button></div>', true);
+  const save=o=>{ Object.assign(x,o,{da:Date.now(), u:Date.now()}); doc.erp[x.id]=x; saveDoc(); closeSheet(); render(); };
+  $('fx').onclick=closeSheet;
+  $('sbg').querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>save({ans:b.dataset.ans}));
+  if($('esend')) $('esend').onclick=()=>{ const v=$('enote').value.trim(); if(!v){ $('enote').focus(); return; } save({note:v}); };
+  if($('eundo')) $('eundo').onclick=()=>{ Object.assign(x,{ans:'', note:'', da:0, u:Date.now()}); doc.erp[x.id]=x; saveDoc(); closeSheet(); render(); };
 }
 /* ---------- 메모 (사이트 주소·정보 등). doc.mm, 할 일과 같이 동기화·암호화 ---------- */
 const memos=()=>live('mm').sort((a,b)=>(b.pin?1:0)-(a.pin?1:0) || (b.u||0)-(a.u||0));
@@ -438,6 +499,8 @@ $('main').onclick=e=>{
   if(ck){ const t=doc.tk[ck.dataset.ck]; t.done=!t.done; t.da=t.done?Date.now():null; t.u=Date.now(); saveDoc(); render(); return; }
   const ev=e.target.closest('[data-ev]'); if(ev){ editEv(doc.ev[ev.dataset.ev]); return; }
   const tk=e.target.closest('[data-tk]'); if(tk){ editTk(doc.tk[tk.dataset.tk]); return; }
+  const er=e.target.closest('[data-erp]'); if(er){ editErp(doc.erp[er.dataset.erp]); return; }
+  if(e.target.closest('[data-goerp]')){ dev.view='erp'; dev.mini=false; saveDev(); render(); scrollTo(0,0); return; }
   const day=e.target.closest('[data-day]');
   if(day){ if(selDay===day.dataset.day){ editEv(null, selDay); return; } selDay=day.dataset.day; if(selDay.slice(0,7)!==calMonth) calMonth=selDay.slice(0,7); render(); return; }
   const mo=e.target.closest('[data-mon]');
@@ -473,12 +536,13 @@ $('qgo').onclick=quickAdd;
 $('qin').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); quickAdd(); } });
 
 /* ---------- 편집 시트 ---------- */
-function sheet(html){ $('sheetRoot').innerHTML='<div class="sheet-bg" id="sbg"><div class="sheet">'+html+'</div></div>';
-  $('sbg').onclick=e=>{ if(e.target.id==='sbg' && !DESK) closeSheet(); };   // PC 위젯은 바깥을 눌러도 안 닫힘(쓰던 내용 날아감 방지)
+let sheetLock=false;
+function sheet(html, lock){ sheetLock=!!lock; $('sheetRoot').innerHTML='<div class="sheet-bg" id="sbg"><div class="sheet">'+html+'</div></div>';
+  $('sbg').onclick=e=>{ if(e.target.id==='sbg' && !DESK && !sheetLock) closeSheet(); };   // PC 위젯은 바깥을 눌러도 안 닫힘(쓰던 내용 날아감 방지)
   // 날짜·시각 칸은 어디를 눌러도 달력/시계 선택창이 뜨게 (안드로이드에서 빈 칸이 반응 안 하는 문제)
   $('sbg').querySelectorAll('input[type=date],input[type=time]').forEach(i=>i.addEventListener('click',()=>{ try{ i.showPicker(); }catch(e){} })); }
-function closeSheet(){ $('sheetRoot').innerHTML=''; }
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
+function closeSheet(){ sheetLock=false; $('sheetRoot').innerHTML=''; }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !sheetLock) closeSheet(); });
 const catBtns=c=>'<div class="cats" id="fc">'+CATS.map((x,i)=>'<button type="button" data-c="'+i+'" aria-pressed="'+(i===(c||0))+'"><span class="d" style="background:var('+x.v+')"></span>'+x.n+'</button>').join('')+'</div>';
 function bindCats(){ $('fc').onclick=e=>{ const b=e.target.closest('[data-c]'); if(!b) return; [...$('fc').children].forEach(x=>x.setAttribute('aria-pressed', x===b?'true':'false')); }; }
 const curCat=()=>+([...$('fc').children].find(x=>x.getAttribute('aria-pressed')==='true')||{dataset:{c:0}}).dataset.c;
@@ -595,7 +659,7 @@ function openSettings(){
   };
   $('imp').onclick=()=>$('impf').click();
   $('impf').onchange=async()=>{
-    try{ const d=JSON.parse(await $('impf').files[0].text()); if(!d.ev||!d.tk) throw 0; doc=merge(doc,d); if(!doc.mm) doc.mm={}; saveDoc(); closeSheet(); render(); alert('가져왔어요 (기존 일정과 합쳤어요)'); }
+    try{ const d=JSON.parse(await $('impf').files[0].text()); if(!d.ev||!d.tk) throw 0; doc=merge(doc,d); if(!doc.mm) doc.mm={}; if(!doc.erp) doc.erp={}; saveDoc(); closeSheet(); render(); alert('가져왔어요 (기존 일정과 합쳤어요)'); }
     catch(e){ alert('일정 백업 파일이 아니에요'); }
   };
 }
@@ -622,8 +686,10 @@ async function open_(s){ const all=unb64(s);
   const pt=await crypto.subtle.decrypt({name:'AES-GCM', iv:all.slice(0,12)}, await getKey(), all.slice(12)); return JSON.parse(dec.decode(pt)); }
 /* 항목별로 더 최근에 고친 쪽 채택. 지운 표시는 90일 지나면 정리 */
 function merge(a,b){
-  const out={ev:{},tk:{},mm:{}}, cut=Date.now()-90*864e5;   // mm = 메모
-  for(const k of ['ev','tk','mm']){
+  const out={ev:{},tk:{},mm:{},erp:{}}, cut=Date.now()-90*864e5;   // mm = 메모, erp = ERP 물음
+  // 모르는 칸(나중에 생길 칸)도 같은 규칙으로 합쳐서 잃지 않게 — 옛 버전은 ev·tk·mm 만 남겨 erp 를 지워 올렸음
+  const keys=new Set(['ev','tk','mm','erp']); [a,b].forEach(d=>Object.keys(d||{}).forEach(k=>{ if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])) keys.add(k); }));
+  for(const k of keys){ if(!out[k]) out[k]={};
     const ids=new Set([...Object.keys(a[k]||{}),...Object.keys(b[k]||{})]);
     ids.forEach(id=>{ const x=(a[k]||{})[id], y=(b[k]||{})[id]; const w=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x);
       if(w && !(w.del && (w.u||0)<cut)) out[k][id]=w; });
@@ -632,7 +698,7 @@ function merge(a,b){
 }
 let syncState='', syncT=null, syncing=false, again=false;
 // 항목 순서와 상관없이 같은 내용이면 같은 글자열 (기기마다 항목이 들어온 순서가 다름)
-const canon=d=>JSON.stringify(['ev','tk','mm'].map(k=>Object.keys(d[k]||{}).sort().map(id=>{ const o=d[k][id]; return [id, Object.keys(o).sort().map(p=>[p,o[p]])]; })));
+const canon=d=>JSON.stringify(Object.keys(d||{}).filter(k=>d[k]&&typeof d[k]==='object'&&Object.keys(d[k]).length).sort().map(k=>[k,Object.keys(d[k]||{}).sort().map(id=>{ const o=d[k][id]; return [id, Object.keys(o).sort().map(p=>[p,o[p]])]; })]));
 /* 안드로이드 앱 안이면 사이트의 app/version.json 과 앱 버전(UA)을 비교해 머리에 "업데이트" 표시 */
 const PLAY_URL='market://details?id=com.imhuisu.mytool.sched';
 const APP_VER=((/MytoolApp\/([\d.]+)/.exec(navigator.userAgent)||[])[1]||'').replace(/^1$/,'1.5');
@@ -669,10 +735,10 @@ async function syncNow(){
       if(!r.ok) throw new Error('서버 '+r.status);
       const remote=await r.json();
       // 못 열면(위 키 캐시 버그 때 옛 키로 잠겨 올라간 내용) 이 기기 내용으로 다시 올린다 — 같은 비밀번호면 키도 같아서 맞는 기기는 열 수 있어야 함
-      let rdoc={ev:{},tk:{},mm:{}}, bad=false;
+      let rdoc={ev:{},tk:{},mm:{},erp:{}}, bad=false;
       if(remote.data){ try{ rdoc=await open_(remote.data); }catch(e){ bad=true; console.warn('서버 내용을 못 엶 → 이 기기 내용으로 다시 올림', e); } }
       const m=merge(doc,rdoc);
-      const changed=canon(m)!==canon(merge(rdoc,{ev:{},tk:{},mm:{}}));
+      const changed=canon(m)!==canon(merge(rdoc,{ev:{},tk:{},mm:{},erp:{}}));
       let ver=remote.ver;
       if(changed||!remote.data||bad){
         const p=await fetch(API,{method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({id:dev.sync.id, base:remote.ver, data:await seal(m)})});
