@@ -124,6 +124,19 @@ body{padding-bottom:140px}
 .btn.pri{background:var(--brand); color:#fff}
 .btn.gh{background:var(--soft); color:var(--brand)}
 .btn.del{background:none; color:var(--ng); flex:none}
+.f input[type=checkbox]{width:auto; flex:none; padding:0}   /* 체크박스가 칸 폭만큼 늘어나 ★ 중요 줄이 어긋나던 것 */
+.chkline{white-space:nowrap}
+body:has(.sheet-bg){overflow:hidden}   /* 팝업 열린 동안 뒤 화면 스크롤 막기 */
+.sheet-bg{overscroll-behavior:contain}
+/* PC 위젯: 팝업 크게, 버튼 = 저장·취소·삭제 순서로 같은 폭, 바깥 눌러도 안 닫힘(sheet()) */
+html.desk .sheet{max-width:860px; padding:22px 24px}
+html.desk .sheet h2{font-size:20px}
+html.desk .f textarea.tkm{min-height:340px; font-size:15px}
+html.desk .f textarea{min-height:140px}
+html.desk .sheet .btns{margin-top:12px}
+html.desk .sheet .btns .btn{flex:1 1 0; padding:13px 14px; font-size:15px}
+html.desk .sheet .btns .btn.pri{order:1} html.desk .sheet .btns .btn.gh{order:2}
+html.desk .sheet .btns .btn.del{order:3; background:var(--bg); border:1px solid var(--line)}
 .note{font-size:12.5px; color:var(--muted); line-height:1.6}
 .filt{display:flex; gap:6px; margin-bottom:10px; overflow-x:auto}
 .filt button{flex:none; border:1px solid var(--line); background:var(--card); border-radius:999px; padding:5px 12px; font-weight:700; font-size:13px; cursor:pointer}
@@ -166,7 +179,7 @@ body.mini .quick input{padding:7px 10px}
     <button class="ib" id="bigBtn" title="큰 화면으로">⤢</button>
   </div>
   <header class="full">
-    <h1>일정</h1><span class="ver" id="verTag">v6</span><span class="sp"></span>
+    <h1>일정</h1><span class="ver" id="verTag">v7</span><span class="sp"></span>
     <button class="upd" id="updBtn" hidden>⬆ 업데이트</button><button class="sync" id="syncBtn"></button>
     <button class="ib" id="miniBtn" title="위젯 모드">위젯</button>
     <button class="ib" id="setBtn" aria-label="설정">⚙</button>
@@ -461,7 +474,7 @@ $('qin').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.
 
 /* ---------- 편집 시트 ---------- */
 function sheet(html){ $('sheetRoot').innerHTML='<div class="sheet-bg" id="sbg"><div class="sheet">'+html+'</div></div>';
-  $('sbg').onclick=e=>{ if(e.target.id==='sbg') closeSheet(); };
+  $('sbg').onclick=e=>{ if(e.target.id==='sbg' && !DESK) closeSheet(); };   // PC 위젯은 바깥을 눌러도 안 닫힘(쓰던 내용 날아감 방지)
   // 날짜·시각 칸은 어디를 눌러도 달력/시계 선택창이 뜨게 (안드로이드에서 빈 칸이 반응 안 하는 문제)
   $('sbg').querySelectorAll('input[type=date],input[type=time]').forEach(i=>i.addEventListener('click',()=>{ try{ i.showPicker(); }catch(e){} })); }
 function closeSheet(){ $('sheetRoot').innerHTML=''; }
@@ -503,7 +516,7 @@ function editTk(t, due){
   sheet('<h2>'+(n?'새 할 일':'할 일')+'</h2>'+
     '<label class="f">내용<input id="ft" value="'+esc(t.t)+'"></label>'+
     '<div class="two"><label class="f">마감일<input id="fdue" type="date" value="'+(t.due||'')+'"></label>'+
-      '<div class="f">&nbsp;<label class="chkline" style="margin:6px 0 0"><input type="checkbox" id="fstar" '+(t.star?'checked':'')+'> ★ 중요</label></div></div>'+
+      '<div class="f">&nbsp;<label class="chkline" style="margin:11px 0 0"><input type="checkbox" id="fstar" '+(t.star?'checked':'')+'> ★ 중요</label></div></div>'+
     '<div class="f">분류'+catBtns(t.c)+'</div>'+
     '<label class="f">메모<textarea id="fm" class="tkm">'+esc(t.m||'')+'</textarea></label>'+
     '<div class="btns">'+(n?'':'<button class="btn del" id="fdel">삭제</button>')+'<button class="btn gh" id="fx">취소</button><button class="btn pri" id="fok">저장</button></div>');
@@ -618,12 +631,15 @@ function merge(a,b){
   return out;
 }
 let syncState='', syncT=null, syncing=false, again=false;
+// 항목 순서와 상관없이 같은 내용이면 같은 글자열 (기기마다 항목이 들어온 순서가 다름)
+const canon=d=>JSON.stringify(['ev','tk','mm'].map(k=>Object.keys(d[k]||{}).sort().map(id=>{ const o=d[k][id]; return [id, Object.keys(o).sort().map(p=>[p,o[p]])]; })));
 /* 안드로이드 앱 안이면 사이트의 app/version.json 과 앱 버전(UA)을 비교해 머리에 "업데이트" 표시 */
 const PLAY_URL='market://details?id=com.imhuisu.mytool.sched';
 const APP_VER=((/MytoolApp\/([\d.]+)/.exec(navigator.userAgent)||[])[1]||'').replace(/^1$/,'1.5');
 let appNew='';
 // 제목 옆 버전: 웹 일정 vN (sched 고칠 때마다 +1) · 앱 안이면 앱 버전도
-if(APP_VER) document.getElementById('verTag').textContent+=' · 앱 '+APP_VER;
+const VER_TXT=document.getElementById('verTag').textContent+(APP_VER?' · 앱 '+APP_VER:'');
+document.getElementById('verTag').textContent=VER_TXT;
 const verGt=(a,b)=>{ const x=a.split('.').map(Number), y=b.split('.').map(Number);
   for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d>0; } return false; };
 async function checkAppUpdate(){
@@ -638,6 +654,7 @@ function renderSync(){
   const t=!dev.sync?'☁ 끔':syncState==='busy'?'☁ …':syncState==='err'?'☁ 오류':'☁ 동기화됨';
   const c='sync'+(!dev.sync?'':syncState==='busy'?' busy':syncState==='err'?' err':' ok');
   ['syncBtn','syncMini'].forEach(id=>{ $(id).textContent=t; $(id).className=c; });
+  $('verTag').textContent=VER_TXT+(dev.sync?' · '+String(dev.sync.id||'').slice(0,4).toUpperCase():'');   // 연결 코드: 기기마다 같아야 같은 칸
 }
 $('syncBtn').onclick=()=>{ if(dev.sync) syncNow(); else openSettings(); };
 $('syncMini').onclick=()=>openSettings();   // 위젯 모드엔 ⚙ 가 없어서 ☁ 로 동기화 설정(지금 동기화·끄기)을 연다(2026-11-10)
@@ -655,7 +672,7 @@ async function syncNow(){
       let rdoc={ev:{},tk:{},mm:{}}, bad=false;
       if(remote.data){ try{ rdoc=await open_(remote.data); }catch(e){ bad=true; console.warn('서버 내용을 못 엶 → 이 기기 내용으로 다시 올림', e); } }
       const m=merge(doc,rdoc);
-      const changed=JSON.stringify(m)!==JSON.stringify(merge(rdoc,{ev:{},tk:{},mm:{}}));
+      const changed=canon(m)!==canon(merge(rdoc,{ev:{},tk:{},mm:{}}));
       let ver=remote.ver;
       if(changed||!remote.data||bad){
         const p=await fetch(API,{method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({id:dev.sync.id, base:remote.ver, data:await seal(m)})});
@@ -663,7 +680,7 @@ async function syncNow(){
         if(!p.ok) throw new Error('서버 '+p.status);
         ver=(await p.json()).ver;
       }
-      const localChanged=JSON.stringify(m)!==JSON.stringify(doc);
+      const localChanged=canon(m)!==canon(doc);
       doc=m; try{ localStorage.setItem(KEY, JSON.stringify(doc)); }catch(e){}
       dev.sync.ver=ver; dev.sync.at=Date.now(); saveDev();
       syncState='ok'; if(localChanged && !$('sheetRoot').innerHTML) render(); else renderSync();
