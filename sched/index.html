@@ -73,12 +73,12 @@ header .sp{flex:1}
   width:56px; height:56px; border-radius:50%; border:0; background:var(--brand); color:#fff; font-size:30px; font-weight:400; line-height:1;
   box-shadow:0 4px 14px rgba(20,40,90,.3); cursor:pointer}
 .fab:active{transform:scale(.94)}
-/* 앱으로 설치했을 때: 도구함 홈 버튼을 빠른 추가 칸 위로, 아래 여백 확보 */
+/* 앱으로 설치했을 때: 도구함 홈 버튼·⟳ 새로고침 버튼을 빠른 추가 칸 위로, 아래 여백 확보 */
 @media (display-mode: standalone){
-  html body .hub-home{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  html body .hub-home,html body .hub-reload{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
   html body{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px)) !important}
 }
-html.in-app body .hub-home{bottom:calc(72px + env(safe-area-inset-bottom,0px))}   /* 마이툴 앱 안(hub.js) — 위와 같게 */
+html.in-app body .hub-home,html.in-app body .hub-reload{bottom:calc(72px + env(safe-area-inset-bottom,0px))}   /* 마이툴 앱 안(hub.js) — 위와 같게 */
 html.in-app body{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px)) !important}
 body{padding-bottom:140px}
 .go{border:0; background:var(--brand); color:#fff; border-radius:11px; padding:0 14px; font-weight:800; cursor:pointer; flex:none}
@@ -110,6 +110,8 @@ body{padding-bottom:140px}
 .f{display:flex; flex-direction:column; gap:4px; margin-bottom:10px; font-size:12.5px; font-weight:700; color:var(--muted)}
 .f input,.f select,.f textarea{border:1px solid var(--line); background:var(--bg); border-radius:10px; padding:9px 11px; font-weight:500; font-size:15px; color:var(--ink); min-width:0; width:100%}
 .f textarea{min-height:70px; resize:vertical}
+.f textarea.tkm{min-height:180px; max-height:55vh; white-space:pre-wrap; line-height:1.5; font-size:14px}   /* 할 일 메모: 여러 줄 그대로 */
+.mmk{font-size:.8em; opacity:.7}
 .f input[type=date],.f input[type=time]{min-height:42px; cursor:pointer}
 .two{display:grid; grid-template-columns:1fr 1fr; gap:8px}
 .cats{display:flex; gap:6px; flex-wrap:wrap}
@@ -130,7 +132,8 @@ details.donebox summary{cursor:pointer; font-size:13px; font-weight:700; color:v
 /* ---------- 위젯 모드 ---------- */
 body.mini{padding:8px 10px 64px; font-size:13.5px}
 body.mini .full{display:none !important}
-body.mini .hub-home{display:none !important}
+body.mini .hub-home,body.mini .hub-reload{display:none !important}
+body:has(.sheet-bg) .hub-home,body:has(.sheet-bg) .hub-reload{display:none !important}   /* 팝업(할 일·일정 편집) 열린 동안 가리지 않게 */
 html.desk .hub-home{display:none !important}
 html.desk body.mini{padding-top:8px}
 /* 바탕화면 위젯·PC 브라우저: 창을 키우면 화면·달력도 같이 커지게(폭 720 제한 없앰, 달력 칸 높이 = 창 높이에 맞춤) 2026-11-10 */
@@ -162,7 +165,7 @@ body.mini .quick input{padding:7px 10px}
     <button class="ib" id="bigBtn" title="큰 화면으로">⤢</button>
   </div>
   <header class="full">
-    <h1>일정</h1><span class="ver" id="verTag">v2</span><span class="sp"></span>
+    <h1>일정</h1><span class="ver" id="verTag">v4</span><span class="sp"></span>
     <button class="upd" id="updBtn" hidden>⬆ 업데이트</button><button class="sync" id="syncBtn"></button>
     <button class="ib" id="miniBtn" title="위젯 모드">위젯</button>
     <button class="ib" id="setBtn" aria-label="설정">⚙</button>
@@ -268,8 +271,8 @@ function dueLabel(t){
 }
 function tkRow(t){
   return '<div class="row'+(t.done?' done':'')+'" data-tk="'+t.id+'"><button class="ck'+(t.done?' on':'')+'" data-ck="'+t.id+'" aria-label="완료">✓</button>'+
-    '<span class="bd"><div class="tt">'+(t.star?'<span class="star">★ </span>':'')+esc(t.t)+'</div>'+
-    '<div class="sub">'+[dueLabel(t), t.c!=null&&t.c!==0?'<span style="color:'+catColor(t.c)+'">●</span> '+CATS[t.c].n:'', esc(t.m||'')].filter(Boolean).join(' · ')+'</div></span></div>';
+    '<span class="bd"><div class="tt">'+(t.star?'<span class="star">★ </span>':'')+esc(t.t)+(t.m?' <span class="mmk" title="메모 있음">📝</span>':'')+'</div>'+
+    '<div class="sub">'+[dueLabel(t), t.c!=null&&t.c!==0?'<span style="color:'+catColor(t.c)+'">●</span> '+CATS[t.c].n:''].filter(Boolean).join(' · ')+'</div></span></div>';
 }
 const tkSort=(a,b)=>(b.star?1:0)-(a.star?1:0) || (a.due||'9999').localeCompare(b.due||'9999') || (a.u0||0)-(b.u0||0);
 const openTasks=()=>live('tk').filter(t=>!t.done).sort(tkSort);
@@ -369,7 +372,15 @@ function renderCal(){
     '<div class="grid">'+[...WD].map(w=>'<span class="wd">'+w+'</span>').join('')+cells+'</div></div>'+
     '<div class="card"><div class="label">'+esc(fmtDayH(selDay))+'<span class="sp" style="flex:1"></span><button class="ib" data-addev="'+selDay+'">+ 일정</button></div>'+
       (evs.length||tks.length?evs.map(e=>evRow(e,selDay)).join('')+tks.map(tkRow).join(''):'<div class="empty">일정이 없어요</div>')+'</div>';
+  if(DESK) fitCal();
 }
+/* PC 위젯(desk): 달력이 창 높이를 넘지 않게 날짜 칸 높이를 실제 남는 공간으로 맞춤 (5줄·6줄 달, 아래 일정 칸 길이 상관없이) */
+function fitCal(){ const days=[...document.querySelectorAll('.grid .day')]; if(!days.length) return;
+  days.forEach(d=>{ d.style.minHeight=''; d.style.height=''; }); const rows=Math.ceil(days.length/7);
+  const over=document.documentElement.scrollHeight-innerHeight; if(over<=0) return;
+  const h=Math.max(44, days[0].getBoundingClientRect().height-Math.ceil(over/rows));
+  days.forEach(d=>{ d.style.minHeight=h+'px'; d.style.height=h+'px'; }); }
+addEventListener('resize',()=>{ if(DESK&&dev.view==='cal'&&!dev.mini) fitCal(); });
 function renderTodo(){
   const f=dev.tf||'open', td=today(), all=live('tk');
   let list=all.filter(t=>!t.done);
@@ -493,7 +504,7 @@ function editTk(t, due){
     '<div class="two"><label class="f">마감일<input id="fdue" type="date" value="'+(t.due||'')+'"></label>'+
       '<div class="f">&nbsp;<label class="chkline" style="margin:6px 0 0"><input type="checkbox" id="fstar" '+(t.star?'checked':'')+'> ★ 중요</label></div></div>'+
     '<div class="f">분류'+catBtns(t.c)+'</div>'+
-    '<label class="f">메모<textarea id="fm">'+esc(t.m||'')+'</textarea></label>'+
+    '<label class="f">메모<textarea id="fm" class="tkm">'+esc(t.m||'')+'</textarea></label>'+
     '<div class="btns">'+(n?'':'<button class="btn del" id="fdel">삭제</button>')+'<button class="btn gh" id="fx">취소</button><button class="btn pri" id="fok">저장</button></div>');
   bindCats();
   $('fx').onclick=closeSheet;

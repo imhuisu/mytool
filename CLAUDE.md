@@ -73,7 +73,7 @@
 ## 구조
 
 ```
-index.html            첫 화면. TOOLS 배열이 도구 목록. 제목 옆 "vN" = 도구함 버전: 어떤 도구든 고쳐서 push할 때마다 N 올리기 (현재 v37). trip 제목 옆도 vN (현재 v5, trip 고칠 때마다 올리기)
+index.html            첫 화면. TOOLS 배열이 도구 목록. 제목 옆 "vN" = 도구함 버전: 어떤 도구든 고쳐서 push할 때마다 N 올리기 (현재 v38). trip 제목 옆도 vN (현재 v5, trip 고칠 때마다 올리기)
 hub.js                모든 페이지 공통: 서비스 워커 등록 + 설치 앱일 때 홈 버튼 + ⟳ 새로고침 버튼(.hub-reload, 앱·설치 PWA만, 도구함 버튼 오른쪽 옆 같은 42px·흰 바탕 테두리) + 새 버전 감지(화면 복귀·2분마다 지금 페이지를 Accept:text/html 로 받아 처음 내용과 다르면 위에 '⟳ 새 버전' 띠, 2026-11-25)(마이툴 안드로이드 앱 안에서도 — UA 'MytoolApp/' 이면 html.in-app, 2026-10-20 희수 "앱에서 일정밖에 안 보인다"). 앱 안이면 모든 페이지 오른쪽 아래에 "⬆ 앱 업데이트" (app/version.json versionName > UA 버전일 때, 일정은 자기 #updBtn 사용)
 sw.js                 오프라인 캐시. HTML은 네트워크 우선, 나머지는 저장본 우선
 manifest.webmanifest  앱 이름·아이콘·색
@@ -107,7 +107,7 @@ trip/                 여행 비용 (나트랑 여행용 2026-10-22). 지출: �
                       영수증 사진: 📷/🖼️ 로 지출에 첨부, 긴 변 1400px JPEG 로 줄여 IndexedDB `trip-receipts`(store r, key=지출 id)에 저장, 지출엔 rc=1. 자동 인식(OCR/AI)은 아직 없음 — 하려면 Claude API 키를 Cloudflare 에 두고 Function 으로 (여행 뒤 희수 결정)
 fx/                   환율 계산기 (베트남 동 기본, 달러·엔·바트·유로·위안·페소). 1원당 외화 환율을 open.er-api.com → 실패 시 jsDelivr currency-api 에서 받음 (6시간마다 자동), 마지막 값 저장으로 오프라인 계산. 직접 환율 입력 가능. 두 API 모두 이 클라우드 세션에선 접속이 막혀 응답 형식을 실제로 확인 못 함 → 폰에서 "기준 시각"이 뜨는지 확인
 functions/api/golf.js 골프 함께하기 서버 (Cloudflare Pages Functions, D1 바인딩 GOLF_DB)
-sched/                일정 (달력·할 일·위젯 모드). 제목 옆 "vN · 앱 x.y" (vN = 웹 일정 버전, sched 고칠 때마다 +1, 현재 v2. 앱 버전은 UA MytoolApp/ 에서) 자체 manifest가 있어 "일정" 앱으로 따로 설치 가능 (예외적으로 ../manifest 대신 sched/manifest.webmanifest)
+sched/                일정 (달력·할 일·위젯 모드). 제목 옆 "vN · 앱 x.y" (vN = 웹 일정 버전, sched 고칠 때마다 +1, 현재 v4. 앱 버전은 UA MytoolApp/ 에서) 자체 manifest가 있어 "일정" 앱으로 따로 설치 가능 (예외적으로 ../manifest 대신 sched/manifest.webmanifest)
                       폰에 이미 설치된 도구함 앱이 계속 일정으로 열리면: 홈 화면의 도구함·일정 아이콘을 지우고 크롬에서 다시 설치 (설치된 앱 정보는 저절로 잘 안 바뀜)
                       **주의**: sched manifest의 id는 반드시 "/sched/". id는 start_url이 아니라 사이트 루트(origin) 기준으로 풀려서 "./"로 두면 도구함 앱(id "/")과 같은 앱이 돼 도구함 아이콘이 일정으로 열렸음 (2026-10-16 수정)
                       위젯 모드 = body.mini (?mini=1 / ?mini=0 로 전환, 기기별 기억). 폰 홈 화면 진짜 위젯은 아래 android/ 앱으로
@@ -115,6 +115,7 @@ sched/                일정 (달력·할 일·위젯 모드). 제목 옆 "vN ·
                       메모(2026-11-17): doc.mm {id,u,u0,t,pin,del} — 일정·할 일과 같이 merge 로 동기화(merge 의 ['ev','tk','mm'] 에서 빼면 메모가 사라지니 주의). 메모 탭·빠른 추가 [메모]·위젯 모드 메모 칸, 주소 자동 링크, ⧉ 복사, 📌 고정. 안드로이드 홈 위젯(Sched.kt)엔 아직 메모 없음
                       동기화 시점: 화면 열 때·고친 뒤 1.2초·보이는 동안 30초마다 버전 확인(PC 위젯 desk=1 은 가려져도 확인)·온라인 복귀. 안드로이드 홈 위젯은 30분마다+⟳+앱에서 동기화 후
                       알림: 창이 열려 있을 때만 시각 있는 일정 10분 전 (Notification API). 폰 푸시 알림(Web Push + 크론 Worker)은 다음 단계
+                      v3·v4(2026-12-22): ⟳ 새로고침 버튼도 도구함 버튼처럼 빠른 추가 칸 위로(앱·설치 PWA), 위젯 모드·팝업 열린 동안 숨김(body:has(.sheet-bg)). 할 일 목록에서 메모 본문 뺌 — 메모 있으면 제목 옆 📝 만, 줄 누르면 editTk 에서 전체(textarea.tkm 크게·줄바꿈 그대로). ERP 가 할 일 메모를 【배경】【물음】 여러 줄로 넣음, 제목 앞 "N. " 번호는 ERP 가 붙이는 것(건드리지 말 것). 폰 홈 위젯은 원래 메모 안 보여 줌(앱 수정 없음). PC 위젯(desk) 달력: fitCal() 이 날짜 칸 높이를 남는 공간에 맞춰 창 스크롤 없게
 functions/api/holidays.js 공휴일 (2026-12-10). 구글 공개 캘린더 "대한민국의 휴일" ICS 에서 공휴일만 골라 {d:{날짜:이름}} 로 줌(대체공휴일·선거일 포함, 기념일 제외, 하루 캐시). 웹 일정이 3일마다 받아 달력 빨간 날짜+이름·날짜 제목·다가오는 7일에 표시. 안드로이드 홈 위젯(Sched.kt·MonthWidget)엔 아직 없음
 functions/api/sched.js 일정 동기화 서버 (같은 D1, 테이블 sched_store, 버전 비교로 충돌 감지 409)
 android/              일정 홈 화면 위젯 안드로이드 앱 (Kotlin, AndroidX 없음). 읽기 전용: 서버에서 받아 복호화
