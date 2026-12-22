@@ -149,7 +149,7 @@ android/              일정 홈 화면 위젯 안드로이드 앱 (Kotlin, Andr
                       **서명 키는 이 PC에만 있음**: %USERPROFILE%\.mytool\sched-release.jks, 비밀번호는 %USERPROFILE%\.gradle\gradle.properties (MYTOOL_STORE_*). 잃으면 폰에서 지우고 새로 설치해야 함 → 백업해 둘 것. 클라우드 세션에서는 APK 빌드 불가
 app/                  위젯 다운로드 페이지 (sched-widget.apk, version.json, sched-desktop.zip)
 desktop/              일정 PC 바탕화면 위젯 (Windows, C# WinForms .NET Framework 4.8 + WebView2). 테두리 없는 창에 웹 sched/?mini=1&desk=1 을 띄움
-                      기본은 다른 창 뒤(HWND_BOTTOM)에 깔림. 트레이 메뉴: 항상 위·위치 잠금·시작 시 실행(HKCU Run). 설정 %APPDATA%\mytool-desktop\settings.txt, 웹 저장소 %LOCALAPPDATA%\mytool-desktop\webview
+                      기본은 다른 창 뒤(HWND_BOTTOM)에 깔림. 아래 트레이 아이콘 누르면 잠깐 맨 앞으로(PeekFront, 다른 창 누르면 다시 뒤로 — 2026-12-22 희수 "눌러도 앞으로 안 나옴"). 트레이 메뉴: 항상 위·위치 잠금·시작 시 실행(HKCU Run). 설정 %APPDATA%\mytool-desktop\settings.txt, 웹 저장소 %LOCALAPPDATA%\mytool-desktop\webview
                       빌드·설치: powershell -ExecutionPolicy Bypass -File desktop\install.ps1 (이 PC의 %LOCALAPPDATA%\mytool-desktop\dotnet 사용) → %LOCALAPPDATA%\mytool-desktop\app 에 설치, app\sched-desktop.zip 갱신
                       웹 쪽: html.desk 면 홈 버튼 숨김, ⤢ 는 브라우저 새 창으로. PS 5.1 스크립트(.ps1)는 한글 때문에 UTF-8 BOM 으로 저장할 것
 ```

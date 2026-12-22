@@ -1,6 +1,6 @@
 // 일정 바탕화면 위젯
 // - 테두리 없는 작은 창에 웹 일정 위젯 모드(sched/?mini=1&desk=1)를 띄운다. 동기화는 웹이 알아서 함
-// - 기본: 다른 창 뒤(바탕화면 위)에 깔림. 트레이 메뉴에서 항상 위 / 위치 잠금 / 시작 시 실행
+// - 기본: 다른 창 뒤(바탕화면 위)에 깔림. 아래 아이콘을 누르면 앞으로 나오고, 다른 창을 누르면 다시 뒤로. 트레이 메뉴에서 항상 위 / 위치 잠금 / 시작 시 실행
 // - 설정: %APPDATA%\mytool-desktop\settings.txt, 웹 저장소(로그인·비밀번호): %LOCALAPPDATA%\mytool-desktop\webview
 using System;
 using System.Diagnostics;
@@ -152,6 +152,8 @@ namespace SchedDesk
             ResizeEnd += (s, e) => Remember();
             Shown += (s, e) => { if (!TopMost) SendToBottom(); };
             Activated += (s, e) => { if (!TopMost) SendToBottom(); };
+            // 아래 아이콘으로 앞에 꺼냈으면, 다른 창을 누를 때 다시 뒤로
+            Deactivate += (s, e) => { if (peek) { peek = false; if (!st.Top) { TopMost = false; SendToBottom(); } } };
         }
 
         Label GripButton(string text, string tip, Action click)
@@ -182,6 +184,15 @@ namespace SchedDesk
         {
             if (WindowState != FormWindowState.Normal) return;
             st.X = Left; st.Y = Top; st.W = Width; st.H = Height; st.Save();
+        }
+
+        // 아래(트레이) 아이콘 누름: 잠깐 맨 앞으로. 항상 위가 아니면 다른 창을 누를 때 다시 뒤로 깔림(Deactivate)
+        bool peek;
+        void PeekFront()
+        {
+            Show(); WindowState = FormWindowState.Normal;
+            if (!st.Top) { peek = true; TopMost = true; }   // TopMost 동안은 WndProc 가 뒤로 안 보냄
+            Activate();
         }
 
         void SendToBottom() => SetWindowPos(Handle, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -231,7 +242,7 @@ namespace SchedDesk
             menu.Items.Add("큰 화면으로 열기", null, (s, e) => OpenBrowser(FullUrl));
             menu.Items.Add("새로고침", null, (s, e) => web.CoreWebView2?.Reload());
             menu.Items.Add(new ToolStripSeparator());
-            miTop = new ToolStripMenuItem("항상 위에 표시", null, (s, e) => { st.Top = !st.Top; TopMost = st.Top; if (!st.Top) SendToBottom(); Sync(); });
+            miTop = new ToolStripMenuItem("항상 위에 표시", null, (s, e) => { peek = false; st.Top = !st.Top; TopMost = st.Top; if (!st.Top) SendToBottom(); Sync(); });
             miLock = new ToolStripMenuItem("위치·크기 잠금", null, (s, e) => { st.Lock = !st.Lock; ApplyLock(); Sync(); });
             miRun = new ToolStripMenuItem("Windows 시작 시 실행", null, (s, e) => { SetAutoRun(!IsAutoRun()); Sync(); });
             menu.Items.Add(miTop); menu.Items.Add(miLock); menu.Items.Add(miRun);
@@ -245,7 +256,7 @@ namespace SchedDesk
             tray.Icon = Icon ?? SystemIcons.Application;
             tray.Text = "일정 위젯";
             tray.Visible = true;
-            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) { Show(); WindowState = FormWindowState.Normal; Activate(); } };
+            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) PeekFront(); };
             Sync();
         }
 
