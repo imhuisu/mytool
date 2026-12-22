@@ -34,7 +34,12 @@
 
   /* 마이툴 안드로이드 앱(WebView) 안: display-mode 가 standalone 이 아니라서 따로 알아본다(UA 'MytoolApp/버전') */
   if (/MytoolApp\//.test(navigator.userAgent) || window.MytoolApp) document.documentElement.classList.add('in-app');
-  const appLike = () => document.documentElement.classList.contains('in-app') || matchMedia('(display-mode: standalone)').matches;
+  // PC 바탕화면 위젯(desktop/, 주소에 desk=1)도 주소창이 없어 앱처럼 취급 → 새 버전 감지
+  const isDesk = new URLSearchParams(location.search).get('desk') === '1';
+  const appLike = () => isDesk || document.documentElement.classList.contains('in-app') || matchMedia('(display-mode: standalone)').matches;
+  // PC 위젯은 늘 뒤에 깔려 있어 띠를 못 볼 수 있음 → 입력 중이 아니면(팝업 없음·입력 칸 비어 있음) 바로 새로고침
+  const quietReload = () => isDesk && !document.querySelector('.sheet-bg') &&
+    ![...document.querySelectorAll('input,textarea')].some(el => el.type !== 'checkbox' && el.type !== 'date' && el.value && el === document.activeElement);
 
   /* 새로고침: 앱(설치 PWA·마이툴 앱) 안에서는 주소창이 없어서
    * ① 왼쪽 아래 ⟳ 버튼  ② 새 버전이 올라오면(화면에 돌아올 때·2분마다 페이지를 받아 비교) 위에 "새 버전" 띠 */
@@ -43,7 +48,9 @@
   // Accept: text/html → 서비스 워커가 저장본 말고 네트워크에서 받음(sw.js networkFirst)
   const getPage = () => fetch(pageUrl, { cache: 'no-store', headers: { Accept: 'text/html' } }).then(r => r.ok ? r.text() : null).catch(() => null);
   const showNew = () => {
-    if (newShown) return; newShown = true;
+    if (newShown) return;
+    if (quietReload()) { location.reload(); return; }
+    newShown = true;
     const b = document.createElement('button');
     b.textContent = '⟳ 새 버전이 있어요 · 눌러서 새로고침';
     b.style.cssText = 'position:fixed;z-index:2147483001;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));' +

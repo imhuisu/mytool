@@ -166,7 +166,7 @@ body.mini .quick input{padding:7px 10px}
     <button class="ib" id="bigBtn" title="큰 화면으로">⤢</button>
   </div>
   <header class="full">
-    <h1>일정</h1><span class="ver" id="verTag">v5</span><span class="sp"></span>
+    <h1>일정</h1><span class="ver" id="verTag">v6</span><span class="sp"></span>
     <button class="upd" id="updBtn" hidden>⬆ 업데이트</button><button class="sync" id="syncBtn"></button>
     <button class="ib" id="miniBtn" title="위젯 모드">위젯</button>
     <button class="ib" id="setBtn" aria-label="설정">⚙</button>
@@ -528,7 +528,8 @@ function openSettings(){
   const s=dev.sync;
   sheet('<h2>설정</h2>'+
     '<div class="label">PC·폰 동기화</div>'+
-    (s?'<p class="note">켜져 있어요. 마지막 동기화: '+(s.at?new Date(s.at).toLocaleString('ko-KR'):'—')+'</p>'+
+    (s?'<p class="note">켜져 있어요. 마지막 동기화: '+(s.at?new Date(s.at).toLocaleString('ko-KR'):'—')+' · 버전 '+(s.ver||0)+'<br>'+
+       '연결 코드 <b style="font-size:16px; letter-spacing:2px">'+String(s.id||'').slice(0,4).toUpperCase()+'</b> — PC·폰·태블릿 모두 이 코드가 같아야 서로 합쳐져요 (다르면 다른 비밀번호로 연결된 것)</p>'+
        '<div class="btns" style="margin-bottom:14px"><button class="btn gh" id="syncNowBtn">지금 동기화</button><button class="btn del" id="syncOff">이 기기에서 끄기</button></div>'
      :'<p class="note">모든 기기에 <b>같은 비밀번호</b>를 넣으면 일정이 합쳐져요. 내용은 이 기기에서 비밀번호로 암호화한 뒤 올라가서, 서버에는 알아볼 수 없는 암호문만 저장돼요.<br>'+
        '<b>비밀번호를 잊으면 서버 데이터를 되살릴 수 없어요</b> (각 기기 안의 데이터는 남아 있어요). 12자 이상, 다른 데서 안 쓰는 걸로 정해 주세요.</p>'+
