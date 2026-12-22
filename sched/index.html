@@ -138,6 +138,7 @@ html.desk .hub-home{display:none !important}
 html.desk body.mini{padding-top:8px}
 /* 바탕화면 위젯·PC 브라우저: 창을 키우면 화면·달력도 같이 커지게(폭 720 제한 없앰, 달력 칸 높이 = 창 높이에 맞춤) 2026-11-10 */
 html.desk .wrap, html.desk .quick .in{max-width:none}
+html.desk .fab{right:16px}   /* PC 위젯: 본문이 창 가득이라 ＋ 를 창 오른쪽 아래(추가 버튼 위)로 */
 html.desk .day{min-height:max(62px, calc((100vh - 250px) / 6))}
 html.desk .dn{font-size:clamp(12.5px, 1.6vw, 16px)} html.desk .ev{font-size:clamp(10.5px, 1.3vw, 13px)}
 /* PC 브라우저(넓은 화면)도 같이 — 폰은 그대로 */
@@ -165,7 +166,7 @@ body.mini .quick input{padding:7px 10px}
     <button class="ib" id="bigBtn" title="큰 화면으로">⤢</button>
   </div>
   <header class="full">
-    <h1>일정</h1><span class="ver" id="verTag">v4</span><span class="sp"></span>
+    <h1>일정</h1><span class="ver" id="verTag">v5</span><span class="sp"></span>
     <button class="upd" id="updBtn" hidden>⬆ 업데이트</button><button class="sync" id="syncBtn"></button>
     <button class="ib" id="miniBtn" title="위젯 모드">위젯</button>
     <button class="ib" id="setBtn" aria-label="설정">⚙</button>
