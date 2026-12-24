@@ -76,14 +76,25 @@ header .sp{flex:1}
 /* 앱으로 설치했을 때: 도구함 홈 버튼·⟳ 새로고침 버튼을 빠른 추가 칸 위로, 아래 여백 확보 */
 @media (display-mode: standalone){
   html body .hub-home,html body .hub-reload{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
-  html body{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px)) !important}
+  html body:not(#_){padding-bottom:calc(130px + env(safe-area-inset-bottom,0px)) !important}
 }
 html.in-app body .hub-home,html.in-app body .hub-reload{bottom:calc(72px + env(safe-area-inset-bottom,0px))}   /* 마이툴 앱 안(hub.js) — 위와 같게 */
-/* 폰: ⟳ 는 오른쪽 ＋ 버튼 바로 왼쪽, ＋ 와 가운데 높이 맞춤 (2026-12-22 희수 "새로고침 버튼은 우측으로") */
-html body .hub-reload.hub-reload{left:auto; right:max(86px, calc(50% - 274px)); bottom:calc(77px + env(safe-area-inset-bottom,0px))}
-html.desk body .hub-reload.hub-reload{right:86px}
-html.in-app body{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px)) !important}
 body{padding-bottom:140px}
+/* v10(2026-12-22 희수): ＋ 버튼 없앰 — 추가는 아래 칸 하나로(빈 칸으로 누르면 자세히 쓰는 창). 앱·설치 PWA 는 빠른 추가 칸 위에 버튼 줄(불투명)을 따로 두고 도구함·⟳ 를 같은 38px 로 양 끝에 → 일정 내용을 가리지 않음 */
+.fab{display:none !important}
+html.in-app body:not(.mini) .quick{padding-top:56px}
+html.in-app body .hub-home.hub-home,html.in-app body .hub-reload.hub-reload{width:38px; height:38px; bottom:calc(59px + env(safe-area-inset-bottom,0px))}
+html.in-app body .hub-home.hub-home{left:max(14px, calc(50% - 360px))}
+html.in-app body .hub-reload.hub-reload{left:auto; right:max(14px, calc(50% - 360px))}
+@media (display-mode: standalone){
+  body:not(.mini) .quick{padding-top:56px}
+  html body .hub-home.hub-home,html body .hub-reload.hub-reload{width:38px; height:38px; bottom:calc(59px + env(safe-area-inset-bottom,0px))}
+  html body .hub-home.hub-home{left:max(14px, calc(50% - 360px))}
+  html body .hub-reload.hub-reload{left:auto; right:max(14px, calc(50% - 360px))}
+}
+html.desk body .hub-reload.hub-reload{width:38px; height:38px; left:auto; right:16px; bottom:72px}
+html.desk body .quick{padding-top:8px}
+html.in-app body:not(#_){padding-bottom:calc(130px + env(safe-area-inset-bottom,0px)) !important}   /* 버튼 줄 + 빠른 추가 칸(약 107px) 위에서 내용이 끝나게. :not(#_) = hub.js 가 나중에 넣는 64px 규칙보다 우선 */
 .go{border:0; background:var(--brand); color:#fff; border-radius:11px; padding:0 14px; font-weight:800; cursor:pointer; flex:none}
 /* 달력 */
 .cal-h{display:flex; align-items:center; gap:8px; margin-bottom:8px}
@@ -201,7 +212,7 @@ body.mini .quick input{padding:7px 10px}
     <button class="ib" id="bigBtn" title="큰 화면으로">⤢</button>
   </div>
   <header class="full">
-    <h1>일정</h1><span class="ver" id="verTag">v9</span><span class="sp"></span>
+    <h1>일정</h1><span class="ver" id="verTag">v10</span><span class="sp"></span>
     <button class="upd" id="updBtn" hidden>⬆ 업데이트</button><button class="sync" id="syncBtn"></button>
     <button class="ib" id="miniBtn" title="위젯 모드">위젯</button>
     <button class="ib" id="setBtn" aria-label="설정">⚙</button>
@@ -448,7 +459,7 @@ function renderCal(){
   $('main').innerHTML='<div class="card"><div class="cal-h"><button class="ib" data-mon="-1" aria-label="이전 달">‹</button><b>'+y+'년 '+m+'월</b>'+
     '<button class="ib" data-mon="0">오늘</button><button class="ib" data-mon="1" aria-label="다음 달">›</button></div>'+
     '<div class="grid">'+[...WD].map(w=>'<span class="wd">'+w+'</span>').join('')+cells+'</div></div>'+
-    '<div class="card"><div class="label">'+esc(fmtDayH(selDay))+'<span class="sp" style="flex:1"></span><button class="ib" data-addev="'+selDay+'">+ 일정</button></div>'+
+    '<div class="card"><div class="label">'+esc(fmtDayH(selDay))+'</div>'+
       (evs.length||tks.length?evs.map(e=>evRow(e,selDay)).join('')+tks.map(tkRow).join(''):'<div class="empty">일정이 없어요</div>')+'</div>';
   if(DESK) fitCal();
 }
@@ -514,7 +525,12 @@ $('main').onclick=e=>{
 };
 /* 빠른 추가: 일정은 "15:00 회의", "3시 회의", "오후 3시 회의" 형식의 앞 시각을 인식 */
 function quickAdd(){
-  const v=$('qin').value.trim(); if(!v) return;
+  const v=$('qin').value.trim();
+  if(!v){   // 빈 칸으로 추가 = 자세히 쓰는 창 (예전 ＋ 버튼·달력 '+ 일정' 자리)
+    const cal=!dev.mini&&dev.view==='cal';
+    if(dev.kind==='mm') editMemo(null); else if(dev.kind==='tk') editTk(null, cal?selDay:undefined); else editEv(null, cal?selDay:today());
+    return;
+  }
   const now=Date.now();
   if(dev.kind==='mm'){
     const m={id:uid(), u:now, u0:now, t:v, pin:false};
